@@ -14,6 +14,19 @@
 <link rel="stylesheet" href="assets/nexta-frota-main.css?v=bde92fa5">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <link rel="stylesheet" href="assets/nexta-frota-roteirizador.css?v=7699b38f">
+<style>
+  /* Filtro "Só incompletos" (Clientes) — mesma altura e borda das caixas de filtro */
+  #roteirizador-shell .field label.fcli-inc, .field label.fcli-inc{display:inline-flex;align-items:center;gap:8px;height:36px;box-sizing:border-box;padding:0 12px;border:1px solid var(--border-dk,#D1D5DB);border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap;font-size:13px;font-weight:500;color:#374151;user-select:none;transition:background .15s,border-color .15s;text-transform:none;letter-spacing:0;margin:0;}
+  #roteirizador-shell .field label.fcli-inc:hover{border-color:#F59E0B;}
+  #roteirizador-shell .field label.fcli-inc input, .fcli-inc input{position:absolute;opacity:0;width:0;height:0;padding:0;border:0;pointer-events:none;}
+  .fcli-inc-box{width:16px;height:16px;border:1.5px solid #9CA3AF;border-radius:4px;background:#fff;display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;}
+  .fcli-inc-n{min-width:22px;height:20px;padding:0 6px;border-radius:99px;background:#FEF3C7;color:#92400E;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;}
+  #roteirizador-shell .field label.fcli-inc:has(input:checked){background:#FFFBEB;border-color:#F59E0B;color:#92400E;font-weight:600;}
+  .fcli-inc:has(input:checked) .fcli-inc-box{background:#F59E0B;border-color:#F59E0B;}
+  .fcli-inc:has(input:checked) .fcli-inc-box::after{content:"";width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px);}
+  .fcli-inc:has(input:checked) .fcli-inc-n{background:#F59E0B;color:#fff;}
+  .fcli-inc:has(input:focus-visible){outline:2px solid #F59E0B;outline-offset:2px;}
+</style>
 </head>
 <body>
 <div class="app" id="app"><div class="loading" style="min-height:100vh"><span class="spin"></span>Iniciando o sistema...</div></div>
@@ -197,11 +210,15 @@
           <option value="CIF/FOB">CIF/FOB</option>
         </select>
       </div>
-      <label class="toggle-label" id="f-cli-incompletos-lbl" style="align-self:flex-end;" title="Mostra só os clientes criados automaticamente a partir de um pedido, que ainda não foram revisados">
-        <span class="toggle-dot"></span>
-        <input type="checkbox" id="f-cli-incompletos" onchange="renderClientes()"/>
-        ⚠️ Só incompletos (<span id="f-cli-incompletos-n">0</span>)
-      </label>
+      <div class="field" style="flex:0 0 auto;">
+        <label>Cadastro</label>
+        <label id="f-cli-incompletos-lbl" class="fcli-inc" title="Mostra só os clientes criados automaticamente a partir de um pedido, que ainda não foram revisados">
+          <input type="checkbox" id="f-cli-incompletos" onchange="renderClientes()"/>
+          <span class="fcli-inc-box"></span>
+          <span>Só incompletos</span>
+          <span class="fcli-inc-n" id="f-cli-incompletos-n">0</span>
+        </label>
+      </div>
       <button class="btn btn-sm" onclick="limparFiltros('clientes')">Limpar</button>
       <button class="btn btn-sm" id="btn-clientes-mapa-toggle" onclick="toggleClientesMapa()">🗺️ Ver no Mapa</button>
       <div style="position:relative;">
@@ -1866,7 +1883,7 @@
       💚 <span style="color:rgba(200,240,50,.35);">"Sentimento de dono, de uma equipe que se realiza com as conquistas."</span>
     </div>
   </div>
-<script defer src="assets/nexta-frota-roteirizador.js?v=cliinc1"></script>
+<script defer src="assets/nexta-frota-roteirizador.js?v=cliinc2"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script defer src="assets/nexta-frota-dashboard.js?v=2c04481a"></script>
