@@ -782,6 +782,7 @@ function xlsxMapPlaca(r, i) {
     placa:            xlsxStr(r, 'Placa'),
     implemento:       xlsxStr(r, 'Implemento'),
     transportadora:   xlsxStr(r, 'Transportadora'),
+    cnpjTransportadora: (() => { const n = normalizarDocumento(xlsxStr(r, 'CNPJ Transportadora', 'CNPJ da Transportadora') || ''); return n.ok ? n.valor : ''; })(),
     tipo:             xlsxStr(r, 'Tipo') || 'Truck',
     eixos:            parseInt(eixosValue) || 3,
     terminal,
@@ -943,7 +944,7 @@ function baixarModeloExcel() {
     'Tempo Descarga (min)', 'Restrição Horário', 'Tipos Caminhão', 'Observações',
   ]);
   addSheet('Placas', [
-    'Placa', 'Implemento', 'Transportadora', 'Tipo', 'Terminal', 'Cidade Base', 'Turno',
+    'Placa', 'Implemento', 'Transportadora', 'CNPJ Transportadora', 'Tipo', 'Terminal', 'Cidade Base', 'Turno',
     'Jornada Início', 'Jornada Fim', 'Vel Carregado (km/h)', 'Vel Vazio (km/h)',
     'C1', 'C1 Produto', 'C2', 'C2 Produto', 'C3', 'C3 Produto', 'C4', 'C4 Produto',
   ]);
@@ -1027,7 +1028,7 @@ function exportarDadosPainel() {
       'Tempo Descarga (min)', 'Restrição Horário', 'Tipos Caminhão', 'Observações', 'Identidade Petronas',
     ];
     const placaHeaders = [
-      'Placa', 'Implemento', 'Transportadora', 'Tipo', 'Disponibilidade', 'Contrato',
+      'Placa', 'Implemento', 'Transportadora', 'CNPJ Transportadora', 'Tipo', 'Disponibilidade', 'Contrato',
       'Motorista Diurno', 'Motorista Noturno',
       'Terminal', 'Cidade Base', 'Turno',
       'Jornada Início', 'Jornada Fim', 'Vel Carregado (km/h)', 'Vel Vazio (km/h)',
@@ -1070,6 +1071,7 @@ function exportarDadosPainel() {
         'Placa': v.placa || '',
         'Implemento': v.implemento || '',
         'Transportadora': v.transportadora || '',
+        'CNPJ Transportadora': v.cnpjTransportadora || '',
         'Tipo': v.tipo || '',
         'Disponibilidade': v.disponibilidade || 'Disponível',
         'Contrato': v.contrato || 'Dedicado',
@@ -1148,6 +1150,32 @@ async function _completarCnpjTerminaisDoCadastro() {
   });
   if (completou && typeof renderTemplateOperacao === 'function') { try { renderTemplateOperacao(); } catch (e) {} }
 }
+// ── CNPJ da transportadora (cadastro do veículo) ────────────────────────
+// Gravado em cada veículo (cnpjTransportadora). Para mostrar no Histórico,
+// o cadastro ATUAL da placa tem prioridade (programação antiga pode ter
+// sido salva antes do CNPJ existir); depois o que veio gravado no arquivo;
+// por último, qualquer outra placa da mesma transportadora que tenha CNPJ.
+function _normNomeTransp(t) { return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function _normPlacaRot(p) { return String(p || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function cnpjDaTransportadoraPorNome(nome) {
+  const alvo = _normNomeTransp(nome); if (!alvo) return '';
+  return (veiculos || []).find(x => x.cnpjTransportadora && _normNomeTransp(x.transportadora) === alvo)?.cnpjTransportadora || '';
+}
+function cnpjTransportadoraDoVeiculo(v) {
+  if (!v) return '';
+  const np = _normPlacaRot(v.placa);
+  const atual = np ? (veiculos || []).find(x => _normPlacaRot(x.placa) === np && x.cnpjTransportadora) : null;
+  return atual?.cnpjTransportadora || v.cnpjTransportadora || cnpjDaTransportadoraPorNome(v.transportadora || atual?.transportadora);
+}
+// Ao sair do campo Transportadora: se o CNPJ estiver vazio e outra placa da
+// mesma transportadora já tiver CNPJ, preenche (você ainda pode trocar).
+function _vCnpjSugerirDaTransportadora() {
+  const el = document.getElementById('v-cnpj-transp'); if (!el || el.value.trim()) return;
+  const c = cnpjDaTransportadoraPorNome(document.getElementById('v-transportadora')?.value);
+  if (c) el.value = c;
+}
+window._vCnpjSugerirDaTransportadora = _vCnpjSugerirDaTransportadora;
+window.cnpjTransportadoraDoVeiculo = cnpjTransportadoraDoVeiculo;
 function cnpjDoTerminal(nomeTerminal) {
   const alvo = _nomeTerminalNorm(nomeTerminal);
   if (!alvo) return '';
@@ -6859,6 +6887,7 @@ function limparFormVeiculo() {
   document.getElementById('v-compartimentos').innerHTML = '<div class="sec-title">Compartimentos (m³)</div>';
   document.getElementById('v-placa').value = '';
   document.getElementById('v-transportadora').value = '';
+  { const e = document.getElementById('v-cnpj-transp'); if (e) e.value = ''; }
   document.getElementById('v-tipo').value = 'Truck';
   document.getElementById('v-eixos').value = '2';
   document.getElementById('v-terminal').innerHTML = optsTerminais('');
@@ -6885,6 +6914,7 @@ function abrirFormVeiculo(id=null) {
     document.getElementById('v-placa').value = v.placa || '';
     document.getElementById('v-implemento').value = v.implemento || '';
     document.getElementById('v-transportadora').value = v.transportadora || '';
+    { const e = document.getElementById('v-cnpj-transp'); if (e) e.value = v.cnpjTransportadora || cnpjDaTransportadoraPorNome(v.transportadora) || ''; }
     document.getElementById('v-tipo').value = v.tipo || 'Bitrem';
     // Garante que existe uma <option> pro valor vindo da planilha antes de
     // selecionar — sem isso, veículos com 4, 7, 9 eixos (comuns na frota e
@@ -6957,10 +6987,15 @@ function salvarVeiculo() {
   if (isNaN(velMediaCarregado) || velMediaCarregado <= 0) { alert('Informe a velocidade média carregado.'); return; }
   if (isNaN(velMediaVazio) || velMediaVazio <= 0) { alert('Informe a velocidade média vazio.'); return; }
   if (!jornadaInicio || !jornadaFim || jornadaMin <= 0) { alert('Informe início e fim válidos para a jornada do veículo.'); return; }
+  const _cnpjRawV = document.getElementById('v-cnpj-transp')?.value.trim() || '';
+  const _cnpjV = normalizarDocumento(_cnpjRawV);
+  if (_cnpjRawV && !_cnpjV.ok) { alert(`CNPJ da transportadora inválido (${_cnpjV.motivo}). Corrija ou deixe em branco.`); return; }
+  const cnpjTransportadora = _cnpjV.ok ? _cnpjV.valor : '';
   const dados = {
     placa: document.getElementById('v-placa').value || 'SEM-PLACA',
     implemento: document.getElementById('v-implemento').value.trim(),
     transportadora: document.getElementById('v-transportadora').value.trim(),
+    cnpjTransportadora,
     tipo:  document.getElementById('v-tipo').value,
     eixos: parseInt(document.getElementById('v-eixos').value) || 3,
     terminal,
@@ -6992,6 +7027,25 @@ function salvarVeiculo() {
     const novo = {id: Date.now(), ...dados};
     veiculos.push(novo);
     _persistirCadastroManual('veiculos', novo);
+  }
+  // Mesmo CNPJ nas outras placas da mesma transportadora que ainda estão sem
+  // (nunca sobrescreve um CNPJ já preenchido) — uma gravação só.
+  if (cnpjTransportadora && dados.transportadora) {
+    try {
+      const alvo = _normNomeTransp(dados.transportadora), alt = {};
+      let n = 0;
+      veiculos.forEach(x => {
+        if (x.cnpjTransportadora || _normNomeTransp(x.transportadora) !== alvo) return;
+        x.cnpjTransportadora = cnpjTransportadora; n++;
+        const ch = _chavePersistCadastro('veiculos', x);
+        if (ch) alt[ch] = { campos: { cnpjTransportadora }, item: { ...x } };
+      });
+      if (n && typeof window.dbAtualizarCadastroLote === 'function') {
+        window.dbAtualizarCadastroLote('veiculos', alt)
+          .then(() => { if (typeof spSetStatus === 'function') spSetStatus('ok', `✓ CNPJ preenchido também em ${n} outra(s) placa(s) da ${dados.transportadora}`); })
+          .catch(e => console.warn('[CNPJ transportadora] lote', e));
+      }
+    } catch (e) { console.warn('[CNPJ transportadora]', e); }
   }
   renderVeiculos();
   cancelarFormVeiculo();
@@ -12926,7 +12980,9 @@ async function abrirDetalheHistorico(filename) {
                  ${(() => {
                    // Transportadora: do veículo gravado na programação; se faltar, do cadastro atual da placa.
                    const tr = v.transportadora || (veiculos || []).find(x => x.placa && x.placa === v.placa)?.transportadora || '';
-                   return tr ? `<div style="font-weight:700;color:var(--text-2);font-family:var(--font);font-size:11px;letter-spacing:0;white-space:normal;max-width:150px;margin:1px 0;">${String(tr).replace(/</g, '&lt;')}</div>` : '';
+                   const cnpjTr = cnpjTransportadoraDoVeiculo({ ...v, transportadora: tr });
+                   return (tr ? `<div style="font-weight:700;color:var(--text-2);font-family:var(--font);font-size:11px;letter-spacing:0;white-space:normal;max-width:150px;margin:1px 0;">${String(tr).replace(/</g, '&lt;')}</div>` : '')
+                     + `<div title="CNPJ da transportadora (cadastro do veículo)" style="font-weight:500;color:${cnpjTr ? 'var(--text-2)' : '#B45309'};font-family:var(--font);font-size:10.5px;letter-spacing:0;white-space:nowrap;margin:0 0 2px;user-select:text;">CNPJ ${cnpjTr || 'não cadastrado'}</div>`;
                  })()}
                  <span style="font-weight:500;color:var(--text-3);font-family:var(--font);font-size:11px;letter-spacing:0;">${v.placa || '—'}${(() => {
                    // Eixos: do veículo gravado na programação; se o arquivo for
@@ -12934,7 +12990,11 @@ async function abrirDetalheHistorico(filename) {
                    const ex = Number(v.eixos) || Number((veiculos || []).find(x => x.placa && x.placa === v.placa)?.eixos) || 0;
                    return ex ? ` · <b style="color:var(--text-2);">${ex} eixos</b>` : '';
                  })()}</span>
-                 <div style="margin:5px 0;white-space:normal;max-width:150px;font-weight:500;color:var(--text-2);font-family:var(--font);font-size:11px;letter-spacing:0;user-select:text;">${baseCarregamento}</div>
+                 <div style="margin:5px 0 0;white-space:normal;max-width:150px;font-weight:500;color:var(--text-2);font-family:var(--font);font-size:11px;letter-spacing:0;user-select:text;">${baseCarregamento}</div>
+                 ${(() => {
+                   const cnpjBase = baseCarregamento && baseCarregamento !== '—' ? cnpjDoTerminal(baseCarregamento) : '';
+                   return `<div title="CNPJ do terminal de carregamento (cadastro de terminais)" style="margin:0 0 5px;font-weight:500;color:${cnpjBase ? 'var(--text-2)' : '#B45309'};font-family:var(--font);font-size:10.5px;letter-spacing:0;white-space:nowrap;user-select:text;">CNPJ ${cnpjBase || 'não cadastrado'}</div>`;
+                 })()}
                  <div style="margin:0 0 4px;font-weight:800;color:var(--text-3);font-family:var(--font);font-size:10px;letter-spacing:.08em;">OUTBOUND</div>
                  <span style="font-weight:700;font-family:var(--font);font-size:11.5px;letter-spacing:0;">${volViagem.toFixed(1)} m³</span>
                  ${(() => {
