@@ -1467,6 +1467,7 @@ function limparFiltros(aba) {
     mapa: ['f-map-transp'],
   };
   (mapa[aba] || []).forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  if (aba === 'clientes') { const ck = document.getElementById('f-cli-incompletos'); if (ck) ck.checked = false; }
   if (aba === 'terminais') renderTerminais();
   if (aba === 'clientes') renderClientes();
   if (aba === 'pedidos') renderPedidos();
@@ -3746,10 +3747,16 @@ function _atualizarBannerCadastroIncompleto() {
 // Clique no alerta — lista os nomes. Um alert() simples resolve bem aqui:
 // é só informativo, e a pessoa já sabe ir em "Editar" pelo nome depois.
 function mostrarClientesIncompletos() {
-  const incompletos = clientes.filter(c => c.cadastroIncompleto);
-  if (!incompletos.length) return;
-  const nomes = incompletos.map(c => `• ${c.nome}${c.codigoSAP ? ` (SAP ${c.codigoSAP})` : ''}`).join('\n');
-  alert(`Clientes com cadastro incompleto (${incompletos.length}):\n\n${nomes}\n\nForam criados automaticamente a partir de um pedido, sem cadastro prévio. Revise coordenada, tempo de descarga, segmento e restrição de cada um em "Editar".`);
+  // "Ver clientes" do aviso amarelo liga o filtro "Só cadastros incompletos"
+  const ck = document.getElementById('f-cli-incompletos');
+  if (!ck) return;
+  ck.checked = true;
+  renderClientes();
+  document.getElementById('f-cli-incompletos-lbl')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+function _atualizarContadorIncompletos() {
+  const el = document.getElementById('f-cli-incompletos-n');
+  if (el) el.textContent = String((clientes || []).filter(c => c.cadastroIncompleto).length);
 }
 // Filtro de Clientes — extraído de renderClientes() pra ser reaproveitado
 // também pelo mapa (toggleClientesMapa/renderClientesMapa), que precisa
@@ -3762,7 +3769,9 @@ function _clientesFiltrados() {
   const filtroOperacao = valId('f-cli-operacao');
   const filtroBandeira = valId('f-cli-bandeira');
   const filtroContrato = valId('f-cli-contrato');
+  const soIncompletos = !!document.getElementById('f-cli-incompletos')?.checked;
   return clientes.filter(c =>
+    (!soIncompletos || !!c.cadastroIncompleto) &&
     containsFiltro(c.nome, filtroCliente) &&
     containsFiltro(c.cidade, filtroCidade) &&
     containsFiltro(c.segmento, filtroSegmento) &&
@@ -3817,6 +3826,7 @@ function renderClientes() {
   // popular `clientes` (import de planilha, exemplos de demonstração etc.).
   _mesclarClientesDuplicadosSilencioso();
   _atualizarBannerCadastroIncompleto();
+  _atualizarContadorIncompletos();
   _varrerHistoricoClientesNaoCadastrados().catch(() => {}); // silenciosa — não trava a tela se a permissão da pasta ainda não foi concedida
   const el = document.getElementById('clientes-list');
   if (!clientes.length) {
@@ -4004,7 +4014,9 @@ function _clientesFiltradosAtualmente() {
   const filtroOperacao = valId('f-cli-operacao');
   const filtroBandeira = valId('f-cli-bandeira');
   const filtroContrato = valId('f-cli-contrato');
+  const soIncompletos = !!document.getElementById('f-cli-incompletos')?.checked;
   return clientes.filter(c =>
+    (!soIncompletos || !!c.cadastroIncompleto) &&
     containsFiltro(c.nome, filtroCliente) &&
     containsFiltro(c.cidade, filtroCidade) &&
     containsFiltro(c.segmento, filtroSegmento) &&
@@ -4023,6 +4035,7 @@ function _descricaoFiltroClientesAtual() {
   const fo = valId('f-cli-operacao'); if (fo) partes.push(`Operação: ${fo}`);
   const fb = valId('f-cli-bandeira'); if (fb) partes.push(`Bandeira: ${fb === '__vazio__' ? 'Não informado' : fb}`);
   const ft = valId('f-cli-contrato'); if (ft) partes.push(`Contrato: ${ft === '__vazio__' ? 'Não informado' : ft}`);
+  if (document.getElementById('f-cli-incompletos')?.checked) partes.push('Só cadastros incompletos');
   return partes.length ? partes.join(' · ') : 'Todos os clientes cadastrados';
 }
 
