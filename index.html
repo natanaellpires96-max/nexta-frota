@@ -515,7 +515,8 @@
       <div class="row">
         <div class="field" style="flex:1.2;"><label>Placa (Cavalo)</label><input id="v-placa" placeholder="ABC-1234"/></div>
         <div class="field" style="flex:1.2;"><label>Implemento</label><input id="v-implemento" placeholder="Ex: XYZ-5E78"/></div>
-        <div class="field" style="flex:2;"><label>Transportadora</label><input id="v-transportadora" placeholder="Ex: TransLog"/></div>
+        <div class="field" style="flex:1.6;"><label>Transportadora</label><input id="v-transportadora" placeholder="Ex: TransLog" onblur="_vCnpjSugerirDaTransportadora()"/></div>
+        <div class="field" style="flex:1.4;"><label>CNPJ da Transportadora</label><input id="v-cnpj-transp" placeholder="00.000.000/0000-00" onblur="(r=>{if(r.ok)this.value=r.valor})(normalizarDocumento(this.value))"/></div>
         <div class="field"><label>Tipo</label>
           <select id="v-tipo"><option>Truck</option><option>Bitruck</option><option>Cavalo Mecânico</option></select>
         </div>
@@ -1883,7 +1884,7 @@
       💚 <span style="color:rgba(200,240,50,.35);">"Sentimento de dono, de uma equipe que se realiza com as conquistas."</span>
     </div>
   </div>
-<script defer src="assets/nexta-frota-roteirizador.js?v=cliinc2"></script>
+<script defer src="assets/nexta-frota-roteirizador.js?v=cnpjtr1"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script defer src="assets/nexta-frota-dashboard.js?v=2c04481a"></script>
