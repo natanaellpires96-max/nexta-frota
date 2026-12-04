@@ -197,6 +197,11 @@
           <option value="CIF/FOB">CIF/FOB</option>
         </select>
       </div>
+      <label class="toggle-label" id="f-cli-incompletos-lbl" style="align-self:flex-end;" title="Mostra só os clientes criados automaticamente a partir de um pedido, que ainda não foram revisados">
+        <span class="toggle-dot"></span>
+        <input type="checkbox" id="f-cli-incompletos" onchange="renderClientes()"/>
+        ⚠️ Só incompletos (<span id="f-cli-incompletos-n">0</span>)
+      </label>
       <button class="btn btn-sm" onclick="limparFiltros('clientes')">Limpar</button>
       <button class="btn btn-sm" id="btn-clientes-mapa-toggle" onclick="toggleClientesMapa()">🗺️ Ver no Mapa</button>
       <div style="position:relative;">
@@ -1861,7 +1866,7 @@
       💚 <span style="color:rgba(200,240,50,.35);">"Sentimento de dono, de uma equipe que se realiza com as conquistas."</span>
     </div>
   </div>
-<script defer src="assets/nexta-frota-roteirizador.js?v=identcli1"></script>
+<script defer src="assets/nexta-frota-roteirizador.js?v=cliinc1"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
 <script defer src="assets/nexta-frota-dashboard.js?v=2c04481a"></script>
