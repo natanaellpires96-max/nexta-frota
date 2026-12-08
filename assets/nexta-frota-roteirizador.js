@@ -12950,8 +12950,18 @@ async function abrirDetalheHistorico(filename) {
           : '';
         // Origem x destino entra LOGO ABAIXO do aviso de pedágio (dentro da
         // célula do cliente), não mais na célula do ID da viagem.
+        // Origem numa linha, destino(s) na outra, em MAIÚSCULAS. Cada linha é
+        // um bloco próprio com user-select:all: um clique/duplo clique
+        // seleciona a linha inteira e SÓ ela (copia direto, sem pegar o resto).
+        const origemHrr = terminalObjHrr?.cidade ? _formatarCidadeHrr(terminalObjHrr.cidade) : '';
+        let destinosHrr = origemHrr ? cidadesRotaHrr.slice(1) : cidadesRotaHrr.slice();
+        if (!destinosHrr.length && origemHrr) destinosHrr = [origemHrr]; // entrega na mesma cidade da base
+        const _linhaCopia = (rot, val) => `<div style="display:flex;gap:6px;align-items:baseline;line-height:1.35;"><span style="font-size:9.5px;font-weight:700;color:var(--text-3);letter-spacing:.06em;min-width:50px;user-select:none;">${rot}</span><span title="Clique duas vezes para selecionar e copiar" style="user-select:all;-webkit-user-select:all;cursor:copy;">${val}</span></div>`;
         const rotaCidadesHtml = rotaCidadesTxt
-          ? `<div style="font-size:11px;color:#000;font-weight:600;margin-top:${temPedagio ? '6' : '4'}px;">${rotaCidadesTxt}</div>`
+          ? `<div style="font-size:11px;color:#000;font-weight:600;margin-top:${temPedagio ? '6' : '4'}px;">
+               ${origemHrr ? _linhaCopia('ORIGEM', origemHrr.toUpperCase()) : ''}
+               ${destinosHrr.length ? _linhaCopia('DESTINO', destinosHrr.join(' x ').toUpperCase()) : ''}
+             </div>`
           : '';
         paradas.forEach((pa, i) => {
           const cliente  = pa.pedido?.cliente || '—';
@@ -12982,7 +12992,12 @@ async function abrirDetalheHistorico(filename) {
                    const tr = v.transportadora || (veiculos || []).find(x => x.placa && x.placa === v.placa)?.transportadora || '';
                    const cnpjTr = cnpjTransportadoraDoVeiculo({ ...v, transportadora: tr });
                    return (tr ? `<div style="font-weight:700;color:var(--text-2);font-family:var(--font);font-size:11px;letter-spacing:0;white-space:normal;max-width:150px;margin:1px 0;">${String(tr).replace(/</g, '&lt;')}</div>` : '')
-                     + `<div title="CNPJ da transportadora (cadastro do veículo)" style="font-weight:500;color:${cnpjTr ? 'var(--text-2)' : '#B45309'};font-family:var(--font);font-size:10.5px;letter-spacing:0;white-space:nowrap;margin:0 0 2px;user-select:text;">CNPJ ${cnpjTr || 'não cadastrado'}</div>`;
+                     + `<div style="font-family:var(--font);letter-spacing:0;margin:1px 0 3px;line-height:1.3;">
+                          <div style="font-size:9.5px;font-weight:700;color:var(--text-3);letter-spacing:.06em;user-select:none;">CNPJ TRANSPORTADORA</div>
+                          ${cnpjTr
+                            ? `<div title="Clique duas vezes para selecionar e copiar" style="font-size:11px;font-weight:600;color:var(--text-2);white-space:nowrap;user-select:all;-webkit-user-select:all;cursor:copy;">${cnpjTr}</div>`
+                            : `<div style="font-size:10.5px;font-weight:500;color:#B45309;user-select:none;">não cadastrado</div>`}
+                        </div>`;
                  })()}
                  <span style="font-weight:500;color:var(--text-3);font-family:var(--font);font-size:11px;letter-spacing:0;">${v.placa || '—'}${(() => {
                    // Eixos: do veículo gravado na programação; se o arquivo for
@@ -12993,7 +13008,12 @@ async function abrirDetalheHistorico(filename) {
                  <div style="margin:5px 0 0;white-space:normal;max-width:150px;font-weight:500;color:var(--text-2);font-family:var(--font);font-size:11px;letter-spacing:0;user-select:text;">${baseCarregamento}</div>
                  ${(() => {
                    const cnpjBase = baseCarregamento && baseCarregamento !== '—' ? cnpjDoTerminal(baseCarregamento) : '';
-                   return `<div title="CNPJ do terminal de carregamento (cadastro de terminais)" style="margin:0 0 5px;font-weight:500;color:${cnpjBase ? 'var(--text-2)' : '#B45309'};font-family:var(--font);font-size:10.5px;letter-spacing:0;white-space:nowrap;user-select:text;">CNPJ ${cnpjBase || 'não cadastrado'}</div>`;
+                   return `<div style="font-family:var(--font);letter-spacing:0;margin:2px 0 5px;line-height:1.3;">
+                          <div style="font-size:9.5px;font-weight:700;color:var(--text-3);letter-spacing:.06em;user-select:none;">CNPJ TERMINAL</div>
+                          ${cnpjBase
+                            ? `<div title="Clique duas vezes para selecionar e copiar" style="font-size:11px;font-weight:600;color:var(--text-2);white-space:nowrap;user-select:all;-webkit-user-select:all;cursor:copy;">${cnpjBase}</div>`
+                            : `<div style="font-size:10.5px;font-weight:500;color:#B45309;user-select:none;">não cadastrado</div>`}
+                        </div>`;
                  })()}
                  <div style="margin:0 0 4px;font-weight:800;color:var(--text-3);font-family:var(--font);font-size:10px;letter-spacing:.08em;">OUTBOUND</div>
                  <span style="font-weight:700;font-family:var(--font);font-size:11.5px;letter-spacing:0;">${volViagem.toFixed(1)} m³</span>
